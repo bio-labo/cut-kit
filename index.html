@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://esm.sh https://staticimgly.com blob: data:; worker-src blob:; font-src 'self' data:; form-action 'none'; base-uri 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CUT KIT" />
+  <title>CUT KIT｜背景透過・切り抜き専用ツール</title>
+  <link rel="icon" type="image/png" href="cut-kit-icon-A-1024x1024.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="cut-kit-icon-A-1024x1024.png" />
+  <link rel="apple-touch-icon-precomposed" href="cut-kit-icon-A-1024x1024.png" />
+  <style>
+    :root {
+      --bg-top: #e0f2fe;
+      --bg-mid: #f0fdfa;
+      --bg-bot: #f8fafc;
+      --card: #ffffff;
+      --card-border: #bae6fd;
+      --card-shadow: #7dd3fc;
+      --ink: #0f172a;
+      --ink-sub: #475569;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --soft: #f1f5f9;
+      --sky: #0ea5e9;
+      --sky-dark: #0369a1;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --emerald: #10b981;
+      --emerald-dark: #047857;
+      --indigo: #4f46e5;
+      --indigo-dark: #3730a3;
+      --amber: #f59e0b;
+      --amber-dark: #b45309;
+      --rose: #e11d48;
+      --rose-dark: #9f1239;
+      --red: #ef4444;
+      --red-dark: #b91c1c;
+      --font-head: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif;
+      --font-body: "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Consolas", "Menlo", monospace;
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 8%, rgba(14, 165, 233, 0.20), transparent 42%),
+        radial-gradient(circle at 90% 14%, rgba(16, 185, 129, 0.18), transparent 42%),
+        radial-gradient(circle at 80% 88%, rgba(99, 102, 241, 0.10), transparent 44%),
+        linear-gradient(170deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.55;
+      overflow-x: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.modal-open { overflow: hidden; }
+
+    .bg-dots {
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(13, 148, 136, 0.12) 2px, transparent 2px);
+      background-size: 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hidden { display: none !important; }
+    button { font-family: inherit; }
+    :focus-visible { outline: 3px solid #0ea5e9; outline-offset: 2px; }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== スロー・ロジカ連携バナー ===== */
+    .slow-banner {
+      background: linear-gradient(135deg, #fffbeb 0%, #f0fdfa 100%);
+      border: 2.5px solid #2f9c98;
+      box-shadow: 0 4px 0 #99f6e4;
+      border-radius: 18px;
+      padding: 12px 15px;
+      margin-bottom: 14px;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .slow-banner-ico {
+      font-size: 1.5rem;
+      line-height: 1.1;
+      flex-shrink: 0;
+    }
+    .slow-banner-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .slow-banner-title {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 0.94rem;
+      color: #0f766e;
+      margin-bottom: 3px;
+    }
+    .slow-banner-desc {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+      line-height: 1.5;
+    }
+
+    /* ===== タイトル画面 ===== */
+    .title-screen {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 28px 14px 36px;
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .title-logo-box {
+      width: 102px;
+      height: 102px;
+      margin: 0 auto 14px;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(13, 148, 136, 0.28);
+      background: linear-gradient(135deg, #0ea5e9, #0d9488);
+    }
+    .title-logo-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .title-logo-text {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: clamp(2rem, 7vw, 2.55rem);
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .title-logo-text .accent { color: #0d9488; }
+    .title-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: #0f766e;
+      border: 1.5px solid #5eead4;
+      vertical-align: middle;
+      margin-left: 6px;
+      letter-spacing: 0;
+    }
+
+    .title-catch {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--ink-sub);
+      margin: 8px 0 18px;
+      line-height: 1.55;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 20px;
+    }
+    .title-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid #bae6fd;
+      color: var(--ink-sub);
+    }
+
+    .title-menu {
+      display: grid;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .title-menu-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 16px;
+      background: #ffffff;
+      border: 3px solid #bae6fd;
+      box-shadow: 0 5px 0 #7dd3fc, 0 10px 22px rgba(15, 23, 42, 0.06);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+      color: var(--ink);
+    }
+    .title-menu-btn:hover { border-color: #0d9488; transform: translateY(-1px); }
+    .title-menu-btn:active { transform: translateY(2px); }
+    .title-menu-btn.primary {
+      border-color: #5eead4;
+      box-shadow: 0 5px 0 #14b8a6, 0 12px 26px rgba(13, 148, 136, 0.14);
+    }
+
+    .title-menu-ico {
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      flex-shrink: 0;
+      color: #fff;
+    }
+    .title-menu-ico.cut { background: linear-gradient(135deg, #0d9488, #10b981); }
+    .title-menu-ico.guide { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+
+    .title-menu-txt { flex: 1; min-width: 0; }
+    .title-menu-main {
+      font-family: var(--font-head);
+      font-size: 1.08rem;
+      font-weight: 900;
+      display: block;
+    }
+    .title-menu-sub {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+      display: block;
+      margin-top: 2px;
+    }
+    .title-menu-arrow {
+      margin-left: auto;
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .title-note {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+      background: rgba(255, 255, 255, 0.86);
+      border: 2px solid #bae6fd;
+      border-radius: 14px;
+      padding: 11px 13px;
+      line-height: 1.55;
+    }
+
+    /* ===== ヘッダー ===== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 3px solid #bae6fd;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(13, 148, 136, 0.22);
+      background: linear-gradient(135deg, #0ea5e9, #0d9488);
+    }
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .brand-txt { min-width: 0; }
+    .brand-title {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 1.18rem;
+      letter-spacing: 0.03em;
+      line-height: 1.15;
+      display: block;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ===== ボタン ===== */
+    .btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.88rem;
+      border-radius: 14px;
+      padding: 9px 14px;
+      min-height: 44px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+      color: #fff;
+      max-width: 100%;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.05); }
+    .btn:active:not(:disabled) { transform: translateY(2px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      border-radius: 11px;
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 100%);
+      border-color: var(--teal-dark);
+      box-shadow: 0 3px 0 var(--teal-dark);
+    }
+    .btn-sky {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border-color: var(--sky-dark);
+      box-shadow: 0 3px 0 var(--sky-dark);
+    }
+    .btn-indigo {
+      background: linear-gradient(180deg, #818cf8 0%, #4f46e5 100%);
+      border-color: var(--indigo-dark);
+      box-shadow: 0 3px 0 var(--indigo-dark);
+    }
+    .btn-emerald {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      border-color: var(--emerald-dark);
+      box-shadow: 0 3px 0 var(--emerald-dark);
+    }
+    .btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border-color: var(--amber-dark);
+      box-shadow: 0 3px 0 var(--amber-dark);
+    }
+    .btn-red {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      border-color: var(--red-dark);
+      box-shadow: 0 3px 0 var(--red-dark);
+    }
+    .btn-ghost {
+      background: #ffffff;
+      border-color: var(--line);
+      box-shadow: 0 3px 0 var(--line);
+      color: var(--ink);
+    }
+    .btn-ghost.on {
+      background: #f0fdfa;
+      border-color: #0d9488;
+      box-shadow: 0 3px 0 #0d9488;
+      color: #0f766e;
+    }
+    .btn-block { width: 100%; }
+
+    /* ===== メインレイアウト ===== */
+    .workspace {
+      padding-top: 14px;
+    }
+
+    .work-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--card-border);
+      box-shadow: 0 4px 0 var(--card-shadow), 0 12px 24px rgba(15, 23, 42, 0.04);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 14px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ===== ドロップゾーン ===== */
+    .drop-zone {
+      border: 3px dashed #5eead4;
+      background: #f0fdfa;
+      border-radius: 18px;
+      padding: 34px 16px;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .drop-zone.drag {
+      background: #ccfbf1;
+      border-color: #0d9488;
+      transform: scale(1.01);
+    }
+    .dz-ico { font-size: 2.7rem; line-height: 1; }
+    .dz-main {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 1.08rem;
+      margin-top: 10px;
+    }
+    .dz-sub {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin: 6px 0 16px;
+      line-height: 1.5;
+    }
+
+    /* ===== キャンバスエリア ===== */
+    .stage-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--soft);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1.5px solid #e2e8f0;
+    }
+    .seg-btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.76rem;
+      padding: 6px 10px;
+      min-height: 34px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--ink-sub);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: #0f766e;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+    .seg-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(15, 23, 42, 0.25);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .seg-dot.checker {
+      background-image: linear-gradient(45deg, #cbd5e1 25%, #fff 25%, #fff 75%, #cbd5e1 75%),
+                        linear-gradient(45deg, #cbd5e1 25%, #fff 25%, #fff 75%, #cbd5e1 75%);
+      background-size: 8px 8px;
+      background-position: 0 0, 4px 4px;
+    }
+
+    .canvas-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 280px;
+      max-height: 62vh;
+      overflow: auto;
+      border-radius: 16px;
+      border: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overscroll-behavior: contain;
+    }
+    .canvas-viewport.zoomed {
+      align-items: flex-start;
+      justify-content: flex-start;
+    }
+
+    .bg-checker {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    .bg-black { background: #0f172a; }
+    .bg-green { background: #16a34a; }
+    .bg-white { background: #ffffff; }
+
+    .canvas-inner {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      margin: auto;
+    }
+
+    #editCanvas {
+      display: block;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: crosshair;
+      border-radius: 4px;
+    }
+    #editCanvas.pan-cursor { cursor: grab; }
+    #editCanvas.pan-cursor:active { cursor: grabbing; }
+
+    .canvas-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+    }
+
+    .hint-box {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    /* ===== AIプログレス ===== */
+    .ai-progress-box {
+      margin-top: 10px;
+      padding: 11px 12px;
+      background: #f0fdfa;
+      border: 2px solid #5eead4;
+      border-radius: 14px;
+    }
+    .ai-progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #0f766e;
+      margin-bottom: 6px;
+    }
+    .ai-progress-track {
+      width: 100%;
+      height: 10px;
+      background: #ccfbf1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .ai-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #0d9488);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .ai-error-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #fef2f2;
+      border: 2px solid #fca5a5;
+      border-radius: 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #991b1b;
+      line-height: 1.5;
+    }
+
+    /* ===== ツール選択グリッド ===== */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .tool-btn {
+      font-family: inherit;
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 14px;
+      border: 2px solid #e2e8f0;
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 54px;
+      transition: border-color 0.12s, background 0.12s, transform 0.1s;
+    }
+    .tool-btn:hover:not(:disabled) { border-color: #38bdf8; }
+    .tool-btn:active:not(:disabled) { transform: translateY(1px); }
+    .tool-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tool-btn.active {
+      background: #f0fdfa;
+      border-color: #0d9488;
+      box-shadow: 0 0 0 2px #ccfbf1;
+    }
+    .tool-btn.active.protect {
+      background: #ecfdf5;
+      border-color: #10b981;
+      box-shadow: 0 0 0 2px #d1fae5;
+    }
+    .tool-btn-ico {
+      font-size: 1.35rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .tool-btn-txt {
+      min-width: 0;
+      flex: 1;
+    }
+    .tool-btn-name {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 0.84rem;
+      display: block;
+      line-height: 1.2;
+    }
+    .tool-btn-sub {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    /* ===== スライダー・設定行 ===== */
+    .ctrl-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink-sub);
+      margin-bottom: 6px;
+    }
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 900;
+      color: #0f766e;
+      background: #f0fdfa;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #99f6e4;
+      font-size: 0.78rem;
+    }
+
+    input[type="range"].styled-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      cursor: pointer;
+    }
+    input[type="range"].styled-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0d9488;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+    }
+    input[type="range"].styled-range::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0d9488;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 13px;
+      margin-top: 8px;
+    }
+    .toggle-label {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .toggle-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: block;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.18s;
+    }
+    .switch input:checked + .switch-slider {
+      background: #0d9488;
+    }
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    .select-box {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      background: #f8fafc;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 12px;
+      min-height: 44px;
+      margin-top: 6px;
+    }
+    .select-box:focus {
+      outline: none;
+      border-color: #0d9488;
+      background: #ffffff;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .export-meta {
+      margin-top: 10px;
+      padding: 8px 11px;
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+      border-radius: 11px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0f766e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ===== モーダル ===== */
+    .modal-back {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal {
+      background: #ffffff;
+      border-radius: 22px;
+      width: 100%;
+      max-width: 520px;
+      max-height: calc(100dvh - 28px);
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+      overscroll-behavior: contain;
+    }
+    .modal-title {
+      font-family: var(--font-head);
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-bottom: 12px;
+    }
+    .guide-list {
+      display: grid;
+      gap: 10px;
+    }
+    .guide-item {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+    .guide-item h4 {
+      font-family: var(--font-head);
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: #0f766e;
+      margin-bottom: 4px;
+    }
+    .guide-item p {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-sub);
+      line-height: 1.55;
+    }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* ===== トースト ===== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 20px);
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 11px 16px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+      z-index: 400;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: calc(100% - 28px);
+      width: max-content;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { background: #991b1b; }
+
+    /* ===== レスポンシブ ===== */
+    @media (max-width: 900px) {
+      .work-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container { padding: 0 10px; }
+      .card { padding: 13px; border-radius: 18px; }
+      .brand-sub { display: none; }
+      .brand-title { font-size: 1.05rem; }
+      .topbar-actions .btn-sm { padding: 6px 9px; font-size: 0.76rem; }
+      .canvas-viewport { min-height: 230px; max-height: 50vh; padding: 6px; }
+      .tool-btn { padding: 9px 9px; min-height: 50px; }
+      .tool-btn-name { font-size: 0.8rem; }
+      .tool-btn-sub { font-size: 0.67rem; }
+      .row-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-dots" aria-hidden="true"></div>
+
+  <!-- 隠しファイル入力 -->
+  <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" class="hidden" />
+
+  <!-- ===== タイトル画面 ===== -->
+  <div id="titleScreen" class="title-screen">
+    <div id="slowBannerTitle" class="slow-banner hidden" role="status">
+      <div class="slow-banner-ico" aria-hidden="true">🏝️</div>
+      <div class="slow-banner-body">
+        <div class="slow-banner-title">スロー・ロジカから開きました！</div>
+        <div class="slow-banner-desc">キャラメイク用におすすめの設定（✂️ 余白自動トリミング ON ／ 📐 正方形 512×512）を自動で用意しています。「すぐ切り抜く」から始めてね！</div>
+      </div>
+    </div>
+
+    <div class="title-logo-box">
+      <img src="cut-kit-icon-A-1024x1024.png" alt="CUT KIT" />
+    </div>
+
+    <h1 class="title-logo-text">CUT <span class="accent">KIT</span></h1>
+    <p class="title-catch">イラスト・写真・ロゴの背景を、ブラウザだけでキレイに透過。<br>保護ブラシで「残したい色が消える」を防げます。</p>
+
+    <div class="title-pills" aria-hidden="true">
+      <span class="title-pill">🤖 AI自動切り抜き</span>
+      <span class="title-pill">🛡️ 保護ブラシ</span>
+      <span class="title-pill">🪄 隣接・同色透過</span>
+      <span class="title-pill">✂️ 余白トリミング</span>
+    </div>
+
+    <nav class="title-menu" aria-label="メインメニュー">
+      <button id="btnStartCut" class="title-menu-btn primary" type="button">
+        <span class="title-menu-ico cut" aria-hidden="true">✂️</span>
+        <span class="title-menu-txt">
+          <span class="title-menu-main">すぐ切り抜く</span>
+          <span class="title-menu-sub">AI自動透過・クリック透過・保護ブラシ・PNG書き出し</span>
+        </span>
+        <span class="title-menu-arrow" aria-hidden="true">›</span>
+      </button>
+
+      <button id="btnOpenGuideTitle" class="title-menu-btn" type="button">
+        <span class="title-menu-ico guide" aria-hidden="true">📖</span>
+        <span class="title-menu-txt">
+          <span class="title-menu-main">使い方・キレイに切り抜くコツ</span>
+          <span class="title-menu-sub">イラスト・写真・ロゴ別のおすすめ手順を見る</span>
+        </span>
+        <span class="title-menu-arrow" aria-hidden="true">›</span>
+      </button>
+    </nav>
+
+    <p class="title-note">🔒 選んだ画像は、すべてあなたの端末のブラウザ内だけで処理します。外部サーバーに画像が送られることはありません。</p>
+  </div>
+
+  <!-- ===== 作業画面 ===== -->
+  <div id="appScreen" class="hidden">
+    <header class="topbar">
+      <div class="container">
+        <div class="topbar-inner">
+          <button id="btnBrandHome" class="brand" type="button" aria-label="タイトル画面へ戻る">
+            <span class="brand-icon" aria-hidden="true">
+              <img src="cut-kit-icon-A-1024x1024.png" alt="" />
+            </span>
+            <span class="brand-txt">
+              <span class="brand-title">CUT KIT</span>
+              <span class="brand-sub">背景透過・切り抜き専用ツール</span>
+            </span>
+          </button>
+
+          <div class="topbar-actions">
+            <button id="btnOpenGuideApp" class="btn btn-ghost btn-sm" type="button">📖 コツ</button>
+            <button id="btnBackTitle" class="btn btn-ghost btn-sm" type="button">🏠 タイトル</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container workspace">
+      <div id="slowBannerApp" class="slow-banner hidden" role="status">
+        <div class="slow-banner-ico" aria-hidden="true">🏝️</div>
+        <div class="slow-banner-body">
+          <div class="slow-banner-title">スロー・ロジカ用ガイド（キャラ画像向け設定ON）</div>
+          <div class="slow-banner-desc">「✂️ 余白自動トリミング ON」「📐 正方形 512×512」を自動で設定しています。切り抜きが終わったら「💾 透過PNGを保存」して、スロー・ロジカのキャラメイク画面で読み込んでね！</div>
+        </div>
+      </div>
+
+      <div class="work-grid">
+        <!-- 左カラム：キャンバス -->
+        <section class="card" aria-label="編集キャンバス">
+          <div class="card-head">
+            <h2 class="card-title">🖼️ 画像キャンバス</h2>
+            <div class="row">
+              <button id="btnChangeImage" class="btn btn-ghost btn-sm hidden" type="button">📁 別の画像</button>
+              <button id="btnUndo" class="btn btn-ghost btn-sm" type="button" disabled>↩️ 戻す</button>
+              <button id="btnReset" class="btn btn-ghost btn-sm" type="button" disabled>↺ リセット</button>
+            </div>
+          </div>
+
+          <!-- 未読み込み時ドロップゾーン -->
+          <div id="dropZone" class="drop-zone">
+            <div class="dz-ico" aria-hidden="true">📥</div>
+            <p class="dz-main">切り抜きたい画像を選ぶ</p>
+            <p class="dz-sub">ボタンを押して選択／ここにドラッグ＆ドロップ／Ctrl+V で貼り付け<br>（イラスト・写真・ロゴ・PNG/JPG/WebP 対応）</p>
+            <button id="btnPickFile" class="btn btn-teal" type="button">📁 画像を選ぶ</button>
+          </div>
+
+          <!-- 読み込み後ステージ -->
+          <div id="stageWrap" class="hidden">
+            <div class="stage-top">
+              <div class="seg-group" role="group" aria-label="ズーム倍率と画面移動">
+                <button class="seg-btn active" data-zoom="1" type="button">1x</button>
+                <button class="seg-btn" data-zoom="2" type="button">2x</button>
+                <button class="seg-btn" data-zoom="4" type="button">4x</button>
+                <button id="btnPanMode" class="seg-btn" type="button" title="ズーム中の画面移動">✋ 移動</button>
+              </div>
+
+              <div class="seg-group" role="group" aria-label="背景色チェック">
+                <button class="seg-btn active" data-bg="checker" type="button"><span class="seg-dot checker"></span>市松</button>
+                <button class="seg-btn" data-bg="black" type="button"><span class="seg-dot" style="background:#0f172a"></span>黒</button>
+                <button class="seg-btn" data-bg="green" type="button"><span class="seg-dot" style="background:#16a34a"></span>緑</button>
+                <button class="seg-btn" data-bg="white" type="button"><span class="seg-dot" style="background:#ffffff"></span>白</button>
+              </div>
+            </div>
+
+            <div id="canvasViewport" class="canvas-viewport bg-checker">
+              <div class="canvas-inner">
+                <canvas id="editCanvas" aria-label="背景透過編集キャンバス"></canvas>
+              </div>
+            </div>
+
+            <div class="canvas-status-bar">
+              <span id="imgInfoText">画像サイズ: -</span>
+              <span id="protectStatusText">🛡️ 保護なし</span>
+            </div>
+
+            <p id="toolHint" class="hint-box">💡 まずは右の「🤖 AIで自動切り抜き」を試すか、背景をタップして「🪄 隣接透過」で消してみましょう。</p>
+          </div>
+        </section>
+
+        <!-- 右カラム：ツール＆書き出し -->
+        <div>
+          <!-- 1. AI自動切り抜き -->
+          <section class="card" aria-label="AI自動切り抜き">
+            <div class="card-head">
+              <h2 class="card-title">🤖 AI自動切り抜き</h2>
+            </div>
+            <div style="margin-bottom:10px;">
+              <label for="aiModelSelect" class="toggle-label">AI精度モード</label>
+              <select id="aiModelSelect" class="select-box" disabled>
+                <option value="isnet_quint8">標準・軽量（速い・約40MB）</option>
+                <option value="isnet_fp16">高精度（髪やフチがきれい・約80MB）</option>
+              </select>
+            </div>
+            <button id="btnAiCut" class="btn btn-indigo btn-block" type="button" disabled>✨ AIで背景を自動透過する</button>
+            <p class="hint-box" style="margin-top:8px;">人物・ペット・キャラ・物をAIが自動判定して切り抜きます。先に「🛡️ 保護ブラシ」で塗った部分は絶対に消えません。（初回のみAIデータを読み込みます）</p>
+
+            <div id="aiProgressBox" class="ai-progress-box hidden" role="status" aria-live="polite">
+              <div class="ai-progress-top">
+                <span id="aiStatusLabel">AIモデルを準備中…</span>
+                <span id="aiPercentLabel">0%</span>
+              </div>
+              <div class="ai-progress-track">
+                <div id="aiProgressBar" class="ai-progress-bar"></div>
+              </div>
+            </div>
+
+            <div id="aiErrorBox" class="ai-error-box hidden" role="alert"></div>
+          </section>
+
+          <!-- 2. 手動切り抜き・保護・修正ツール -->
+          <section class="card" aria-label="切り抜きと修正ツール">
+            <div class="card-head">
+              <h2 class="card-title">🎨 透過・保護・ブラシ修正</h2>
+            </div>
+
+            <div class="tool-grid" role="group" aria-label="編集ツール選択">
+              <button class="tool-btn active" data-tool="wand" type="button" disabled>
+                <span class="tool-btn-ico" aria-hidden="true">🪄</span>
+                <span class="tool-btn-txt">
+                  <span class="tool-btn-name">隣接透過</span>
+                  <span class="tool-btn-sub">つながった背景を消す</span>
+                </span>
+              </button>
+
+              <button class="tool-btn" data-tool="sameColor" type="button" disabled>
+                <span class="tool-btn-ico" aria-hidden="true">🎯</span>
+                <span class="tool-btn-txt">
+                  <span class="tool-btn-name">同色透過</span>
+                  <span class="tool-btn-sub">同じ色を全部消す</span>
+                </span>
+              </button>
+
+              <button class="tool-btn protect" data-tool="protectAdd" type="button" disabled>
+                <span class="tool-btn-ico" aria-hidden="true">🛡️</span>
+                <span class="tool-btn-txt">
+                  <span class="tool-btn-name">保護ブラシ</span>
+                  <span class="tool-btn-sub">消さない場所を塗る</span>
+                </span>
+              </button>
+
+              <button class="tool-btn" data-tool="protectErase" type="button" disabled>
+                <span class="tool-btn-ico" aria-hidden="true">🔓</span>
+                <span class="tool-btn-txt">
+                  <span class="tool-btn-name">保護を解除</span>
+                  <span class="tool-btn-sub">保護塗りだけ消す</span>
+                </span>
+              </button>
+
+              <button class="tool-btn" data-tool="eraser" type="button" disabled>
+                <span class="tool-btn-ico" aria-hidden="true">✏️</span>
+                <span class="tool-btn-txt">
+                  <span class="tool-btn-name">消しゴム</span>
+                  <span class="tool-btn-sub">なぞって細かく消す</span>
+                </span>
+              </button>
+
+              <button class="tool-btn" data-tool="restore" type="button" disabled>
+                <span class="tool-btn-ico" aria-hidden="true">🖌️</span>
+                <span class="tool-btn-txt">
+                  <span class="tool-btn-name">復元ブラシ</span>
+                  <span class="tool-btn-sub">消えすぎた所を戻す</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- 許容値スライダー（隣接/同色透過用） -->
+            <div id="toleranceCtrl" class="ctrl-box">
+              <div class="slider-head">
+                <label for="toleranceRange">色の広さ（許容値）</label>
+                <span id="toleranceVal" class="slider-val">32</span>
+              </div>
+              <input id="toleranceRange" class="styled-range" type="range" min="1" max="120" value="32" disabled />
+            </div>
+
+            <!-- ブラシサイズスライダー（保護/消しゴム/復元用） -->
+            <div id="brushCtrl" class="ctrl-box hidden">
+              <div class="slider-head">
+                <label for="brushSizeRange">ブラシの太さ</label>
+                <span id="brushSizeVal" class="slider-val">26 px</span>
+              </div>
+              <input id="brushSizeRange" class="styled-range" type="range" min="4" max="80" value="26" disabled />
+            </div>
+
+            <!-- 保護マスク表示＆クリア -->
+            <div class="ctrl-box">
+              <div class="row" style="justify-content:space-between;">
+                <button id="btnToggleProtectView" class="btn btn-ghost btn-sm on" type="button" disabled>👁️ 保護表示 ON</button>
+                <button id="btnClearProtect" class="btn btn-ghost btn-sm" type="button" disabled>🧹 保護を全消去</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. 仕上げ＆書き出し -->
+          <section class="card" aria-label="仕上げと書き出し">
+            <div class="card-head">
+              <h2 class="card-title">✨ 仕上げ・書き出し</h2>
+            </div>
+
+            <div>
+              <div class="slider-head">
+                <label for="shrinkRange">✂️ フチを内側に削る（背景残りカット）</label>
+                <span id="shrinkVal" class="slider-val">オフ</span>
+              </div>
+              <input id="shrinkRange" class="styled-range" type="range" min="0" max="4" step="1" value="0" disabled />
+            </div>
+
+            <div style="margin-top:12px;">
+              <div class="slider-head">
+                <label for="featherRange">✨ フチなじませ（白フチ・ギザギザ軽減）</label>
+                <span id="featherVal" class="slider-val">オフ</span>
+              </div>
+              <input id="featherRange" class="styled-range" type="range" min="0" max="3" step="1" value="0" disabled />
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span class="toggle-label">🧹 小さな消し残り（ゴミ）を自動除去</span>
+                <span class="toggle-sub">端にポツンと残った点や細い線を自動で消す</span>
+              </div>
+              <label class="switch">
+                <input id="chkDespeckle" type="checkbox" disabled />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span class="toggle-label">✂️ 余白を自動トリミング</span>
+                <span class="toggle-sub">透明な余白を詰めて中央に大きく収める</span>
+              </div>
+              <label class="switch">
+                <input id="chkAutoTrim" type="checkbox" disabled />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div style="margin-top:10px;">
+              <label for="sizePreset" class="toggle-label">📐 出力サイズ</label>
+              <select id="sizePreset" class="select-box" disabled>
+                <option value="orig">元のサイズそのまま</option>
+                <option value="sq512">正方形フィット（512 × 512）アイコン・キャラ向け</option>
+                <option value="sq1024">正方形フィット（1024 × 1024）高画質</option>
+                <option value="sq256">正方形フィット（256 × 256）軽量</option>
+              </select>
+            </div>
+
+            <div class="export-meta">
+              <span>書き出し予定サイズ</span>
+              <span id="exportSizeText">-</span>
+            </div>
+
+            <div class="row-2" style="margin-top:12px;">
+              <button id="btnDownload" class="btn btn-emerald" type="button" disabled>💾 透過PNGを保存</button>
+              <button id="btnCopyImg" class="btn btn-sky" type="button" disabled>📋 画像をコピー</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== 使い方・コツモーダル ===== -->
+  <div id="guideModal" class="modal-back hidden" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal">
+      <h3 id="guideModalTitle" class="modal-title">📖 使い方・キレイに切り抜くコツ</h3>
+      <div class="guide-list">
+        <div class="guide-item">
+          <h4>1. 写真・人物・ペット・複雑なイラスト</h4>
+          <p>まずは「✨ AIで背景を自動透過する」を押すだけでOK！AIが自動で人物やキャラだけを残してくれます。</p>
+        </div>
+        <div class="guide-item">
+          <h4>2. 「白い服や目まで消えちゃう！」を防ぐコツ</h4>
+          <p>透過する前に「🛡️ 保護ブラシ」で消したくない部分を緑色に塗っておくと、AI切り抜き・隣接透過・同色透過のどれを使っても絶対に消えません。</p>
+        </div>
+        <div class="guide-item">
+          <h4>3. ロゴ・文字・単色背景のイラスト</h4>
+          <p>「🪄 隣接透過」で背景をタップ。文字の内側の穴もまとめて消したいときは「🎯 同色透過」が便利です。色の広さスライダーで調整できます。</p>
+        </div>
+        <div class="guide-item">
+          <h4>4. 仕上げのチェック＆白フチ対策</h4>
+          <p>背景を「黒」や「緑」に切り替えると、消し残しや白フチが一目で分かります。「✨ フチなじませ」を1〜2にすると輪郭が自然になります。</p>
+        </div>
+        <div class="guide-item">
+          <h4>5. ゲームやアイコンに使うとき</h4>
+          <p>「✂️ 余白を自動トリミング」をONにして、出力サイズを「正方形フィット（512×512）」にすると、キャラが真ん中に大きく収まって使いやすいです。</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btnCloseGuide" class="btn btn-teal btn-sm" type="button">わかった！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ===== 定数・設定 =====
+      const MAX_SIDE = 2048;
+      const MAX_FILE_BYTES = 25 * 1024 * 1024;
+      const MAX_UNDO = 15;
+      const FEATHER_LABELS = ['オフ', '弱（1）', '中（2）', '強（3）'];
+      const TOOL_HINTS = {
+        wand: '🪄 背景をタップすると、つながっている近い色をまとめて透明にします。保護した場所は壁になって守られます。',
+        sameColor: '🎯 タップした色に近い色を画像全体から透明にします。文字やロゴの穴抜きに便利です（保護部分は消えません）。',
+        protectAdd: '🛡️ 絶対に消したくない場所を緑色でなぞって保護します。AI切り抜きや透過をしてもここは残ります。',
+        protectErase: '🔓 緑色の保護塗りをなぞって解除します（画像自体は消えません）。',
+        eraser: '✏️ なぞった場所を細かく透明にします。保護されている場所は消えません。',
+        restore: '🖌️ 消えすぎた場所をなぞって元の画像に戻します。'
+      };
+
+      // ===== DOM 参照 =====
+      const $ = (id) => document.getElementById(id);
+      const titleScreen = $('titleScreen');
+      const appScreen = $('appScreen');
+      const slowBannerTitle = $('slowBannerTitle');
+      const slowBannerApp = $('slowBannerApp');
+      const fileInput = $('fileInput');
+      const dropZone = $('dropZone');
+      const stageWrap = $('stageWrap');
+      const canvasViewport = $('canvasViewport');
+      const editCanvas = $('editCanvas');
+      const ctx = editCanvas.getContext('2d', { willReadFrequently: true });
+
+      const btnStartCut = $('btnStartCut');
+      const btnOpenGuideTitle = $('btnOpenGuideTitle');
+      const btnOpenGuideApp = $('btnOpenGuideApp');
+      const btnBrandHome = $('btnBrandHome');
+      const btnBackTitle = $('btnBackTitle');
+      const btnPickFile = $('btnPickFile');
+      const btnChangeImage = $('btnChangeImage');
+      const btnUndo = $('btnUndo');
+      const btnReset = $('btnReset');
+      const aiModelSelect = $('aiModelSelect');
+      const btnAiCut = $('btnAiCut');
+      const aiProgressBox = $('aiProgressBox');
+      const aiStatusLabel = $('aiStatusLabel');
+      const aiPercentLabel = $('aiPercentLabel');
+      const aiProgressBar = $('aiProgressBar');
+      const aiErrorBox = $('aiErrorBox');
+
+      const toolBtns = Array.from(document.querySelectorAll('.tool-btn'));
+      const zoomBtns = Array.from(document.querySelectorAll('[data-zoom]'));
+      const bgBtns = Array.from(document.querySelectorAll('[data-bg]'));
+      const btnPanMode = $('btnPanMode');
+
+      const toleranceCtrl = $('toleranceCtrl');
+      const toleranceRange = $('toleranceRange');
+      const toleranceVal = $('toleranceVal');
+      const brushCtrl = $('brushCtrl');
+      const brushSizeRange = $('brushSizeRange');
+      const brushSizeVal = $('brushSizeVal');
+      const btnToggleProtectView = $('btnToggleProtectView');
+      const btnClearProtect = $('btnClearProtect');
+
+      const shrinkRange = $('shrinkRange');
+      const shrinkVal = $('shrinkVal');
+      const featherRange = $('featherRange');
+      const featherVal = $('featherVal');
+      const chkDespeckle = $('chkDespeckle');
+      const chkAutoTrim = $('chkAutoTrim');
+      const sizePreset = $('sizePreset');
+      const exportSizeText = $('exportSizeText');
+      const btnDownload = $('btnDownload');
+      const btnCopyImg = $('btnCopyImg');
+
+      const imgInfoText = $('imgInfoText');
+      const protectStatusText = $('protectStatusText');
+      const toolHint = $('toolHint');
+      const guideModal = $('guideModal');
+      const btnCloseGuide = $('btnCloseGuide');
+      const toastEl = $('toast');
+
+      // ===== 状態 =====
+      const state = {
+        hasImage: false,
+        fileName: 'image',
+        w: 0,
+        h: 0,
+        origPixels: null,     // Uint8ClampedArray (w * h * 4)
+        alphaMask: null,      // Uint8Array (w * h)
+        protectMask: null,    // Uint8Array (w * h) 0 or 1
+        undoStack: [],        // Array<{ alpha: Uint8Array, protect: Uint8Array }>
+        tool: 'wand',
+        tolerance: 32,
+        brushSize: 26,
+        zoom: 1,
+        bgMode: 'checker',
+        showProtect: true,
+        aiModel: 'isnet_quint8',
+        shrinkPx: 0,
+        featherLevel: 0,
+        despeckle: false,
+        autoTrim: false,
+        sizePreset: 'orig',
+        isAiRunning: false,
+        aiModule: null,
+        isFromSlowLogica: false,
+        drawing: false,
+        panMode: false,
+        panning: false,
+        panStartX: 0,
+        panStartY: 0,
+        panScrollL: 0,
+        panScrollT: 0,
+        lastPt: null,
+        activePointerId: null,
+        strokeChanged: false,
+        baseDisplayW: 0,
+        baseDisplayH: 0
+      };
+
+      let toastTimer = null;
+
+      // ===== トースト通知 =====
+      function showToast(message, isError) {
+        if (toastTimer) clearTimeout(toastTimer);
+        toastEl.textContent = message;
+        toastEl.classList.toggle('err', Boolean(isError));
+        toastEl.classList.add('show');
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2800);
+      }
+
+      // ===== URLパラメータ連携チェック（スロー・ロジカ） =====
+      function checkUrlParams() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const from = (params.get('from') || '').toLowerCase();
+          if (from === 'slow-logica' || from === 'slowlogica') {
+            state.isFromSlowLogica = true;
+            state.autoTrim = true;
+            state.sizePreset = 'sq512';
+            chkAutoTrim.checked = true;
+            sizePreset.value = 'sq512';
+            slowBannerTitle.classList.remove('hidden');
+            slowBannerApp.classList.remove('hidden');
+          }
+        } catch (e) {
+          // 無視
+        }
+      }
+
+      // ===== 画面遷移・モーダル =====
+      function openAppScreen() {
+        titleScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (state.hasImage) {
+          updateCanvasDisplaySize();
+        }
+      }
+
+      function openTitleScreen() {
+        appScreen.classList.add('hidden');
+        titleScreen.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      function openGuideModal() {
+        guideModal.classList.remove('hidden');
+        document.body.classList.add('modal-open');
+      }
+
+      function closeGuideModal() {
+        guideModal.classList.add('hidden');
+        document.body.classList.remove('modal-open');
+      }
+
+      // ===== UI 有効/無効の一括更新 =====
+      function syncControlsEnabled() {
+        const ready = state.hasImage && !state.isAiRunning;
+        aiModelSelect.disabled = !ready;
+        btnAiCut.disabled = !ready;
+        btnReset.disabled = !ready;
+        btnUndo.disabled = !ready || state.undoStack.length === 0;
+        btnUndo.textContent = state.undoStack.length > 0 ? '↩️ 戻す (' + state.undoStack.length + ')' : '↩️ 戻す';
+        btnChangeImage.classList.toggle('hidden', !state.hasImage);
+        btnChangeImage.disabled = state.isAiRunning;
+
+        toolBtns.forEach((b) => { b.disabled = !ready; });
+        toleranceRange.disabled = !ready;
+        brushSizeRange.disabled = !ready;
+        btnToggleProtectView.disabled = !ready;
+        btnClearProtect.disabled = !ready;
+        shrinkRange.disabled = !ready;
+        featherRange.disabled = !ready;
+        chkDespeckle.disabled = !ready;
+        chkAutoTrim.disabled = !ready;
+        sizePreset.disabled = !ready;
+        btnDownload.disabled = !ready;
+        btnCopyImg.disabled = !ready;
+      }
+
+      // ===== Undo 管理 =====
+      function pushUndo() {
+        if (!state.hasImage) return;
+        state.undoStack.push({
+          alpha: new Uint8Array(state.alphaMask),
+          protect: new Uint8Array(state.protectMask)
+        });
+        if (state.undoStack.length > MAX_UNDO) {
+          state.undoStack.shift();
+        }
+        syncControlsEnabled();
+      }
+
+      function performUndo() {
+        if (!state.hasImage || state.isAiRunning || state.undoStack.length === 0) return;
+        const snap = state.undoStack.pop();
+        state.alphaMask = snap.alpha;
+        state.protectMask = snap.protect;
+        renderCanvas();
+        updateProtectStatus();
+        updateExportPreviewInfo();
+        syncControlsEnabled();
+        showToast('1つ前の状態に戻しました');
+      }
+
+      function performReset() {
+        if (!state.hasImage || state.isAiRunning) return;
+        pushUndo();
+        const total = state.w * state.h;
+        for (let i = 0; i < total; i++) {
+          state.alphaMask[i] = state.origPixels[i * 4 + 3];
+          state.protectMask[i] = 0;
+        }
+        renderCanvas();
+        updateProtectStatus();
+        updateExportPreviewInfo();
+        showToast('元の画像にリセットしました');
+      }
+
+      // ===== 画像読み込み（異常画像・サイズ上限ガード付き） =====
+      function sanitizeFileName(raw) {
+        const base = String(raw || 'image').replace(/\.[^/.]+$/, '');
+        const clean = base.replace(/[^\w\-\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/g, '_').slice(0, 48);
+        return clean || 'image';
+      }
+
+      function loadImageFromFile(file) {
+        if (!file) return;
+        if (state.isAiRunning) {
+          showToast('AI処理中です。完了までお待ちください', true);
+          return;
+        }
+        if (!file.type || !file.type.startsWith('image/')) {
+          showToast('画像ファイル（PNG / JPG / WebP など）を選んでください', true);
+          return;
+        }
+        if (file.size > MAX_FILE_BYTES) {
+          showToast('画像サイズが大きすぎます（25MB以下にしてください）', true);
+          return;
+        }
+
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const natW = img.naturalWidth;
+          const natH = img.naturalHeight;
+          if (!natW || !natH || natW <= 0 || natH <= 0) {
+            showToast('この画像は読み込めませんでした', true);
+            return;
+          }
+
+          let targetW = natW;
+          let targetH = natH;
+          let resized = false;
+          if (Math.max(natW, natH) > MAX_SIDE) {
+            const scale = MAX_SIDE / Math.max(natW, natH);
+            targetW = Math.max(1, Math.round(natW * scale));
+            targetH = Math.max(1, Math.round(natH * scale));
+            resized = true;
+          }
+
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = targetW;
+          tempCanvas.height = targetH;
+          const tctx = tempCanvas.getContext('2d', { willReadFrequently: true });
+          tctx.imageSmoothingEnabled = true;
+          tctx.imageSmoothingQuality = 'high';
+          tctx.drawImage(img, 0, 0, targetW, targetH);
+
+          let imgData;
+          try {
+            imgData = tctx.getImageData(0, 0, targetW, targetH);
+          } catch (err) {
+            showToast('画像の読み込みに失敗しました', true);
+            return;
+          }
+
+          state.hasImage = true;
+          state.fileName = sanitizeFileName(file.name);
+          state.w = targetW;
+          state.h = targetH;
+          state.origPixels = new Uint8ClampedArray(imgData.data);
+          state.alphaMask = new Uint8Array(targetW * targetH);
+          state.protectMask = new Uint8Array(targetW * targetH);
+          for (let i = 0; i < targetW * targetH; i++) {
+            state.alphaMask[i] = imgData.data[i * 4 + 3];
+          }
+          state.undoStack = [];
+          state.zoom = 1;
+          updateZoomButtons();
+
+          editCanvas.width = targetW;
+          editCanvas.height = targetH;
+
+          dropZone.classList.add('hidden');
+          stageWrap.classList.remove('hidden');
+          aiErrorBox.classList.add('hidden');
+
+          computeBaseDisplaySize();
+          updateCanvasDisplaySize();
+          renderCanvas();
+          updateProtectStatus();
+          updateExportPreviewInfo();
+          syncControlsEnabled();
+
+          imgInfoText.textContent = '画像サイズ: ' + targetW + ' × ' + targetH + ' px';
+          if (resized) {
+            showToast('大きい画像のため ' + targetW + '×' + targetH + ' に最適化して読み込みました');
+          } else {
+            showToast('画像を読み込みました！');
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast('画像が壊れているか、対応していない形式です', true);
+        };
+        img.src = url;
+      }
+
+      // ===== キャンバス表示サイズ計算 =====
+      function computeBaseDisplaySize() {
+        if (!state.hasImage) return;
+        const vpRect = canvasViewport.getBoundingClientRect();
+        const maxW = Math.max(240, (vpRect.width || 540) - 24);
+        const maxH = Math.max(220, Math.min(window.innerHeight * 0.56, 520));
+        const ratio = Math.min(maxW / state.w, maxH / state.h, 1);
+        state.baseDisplayW = Math.max(60, Math.round(state.w * ratio));
+        state.baseDisplayH = Math.max(60, Math.round(state.h * ratio));
+      }
+
+      function updateCanvasDisplaySize() {
+        if (!state.hasImage) return;
+        if (!state.baseDisplayW || !state.baseDisplayH) {
+          computeBaseDisplaySize();
+        }
+        const dispW = Math.round(state.baseDisplayW * state.zoom);
+        const dispH = Math.round(state.baseDisplayH * state.zoom);
+        editCanvas.style.width = dispW + 'px';
+        editCanvas.style.height = dispH + 'px';
+        canvasViewport.classList.toggle('zoomed', state.zoom > 1);
+      }
+
+      function updateZoomButtons() {
+        zoomBtns.forEach((btn) => {
+          const z = Number(btn.getAttribute('data-zoom'));
+          btn.classList.toggle('active', z === state.zoom);
+        });
+      }
+
+      // ===== 小さな孤立ゴミ除去・フチ削り・フチなじませ（非破壊・プレビュー＆書き出し共通） =====
+      function removeSmallSpecks(alpha, w, h) {
+        const total = w * h;
+        let opaqueCount = 0;
+        for (let i = 0; i < total; i++) {
+          if (alpha[i] > 20) opaqueCount++;
+        }
+        if (opaqueCount === 0) return alpha;
+
+        // 全体の0.3%未満かつ250px未満の孤立ゴミを除去（保護領域を含む塊は残す）
+        const maxSpeckArea = Math.max(12, Math.min(250, Math.floor(opaqueCount * 0.003)));
+        const visited = new Uint8Array(total);
+        const queue = new Int32Array(total);
+        const outA = new Uint8Array(alpha);
+
+        for (let i = 0; i < total; i++) {
+          if (visited[i] || outA[i] <= 20) continue;
+          let head = 0;
+          let tail = 0;
+          let hasProtected = false;
+
+          visited[i] = 1;
+          queue[tail++] = i;
+
+          while (head < tail) {
+            const idx = queue[head++];
+            if (state.protectMask[idx]) hasProtected = true;
+            const x = idx % w;
+            const y = (idx - x) / w;
+            if (x > 0) {
+              const n = idx - 1;
+              if (!visited[n] && outA[n] > 20) { visited[n] = 1; queue[tail++] = n; }
+            }
+            if (x < w - 1) {
+              const n = idx + 1;
+              if (!visited[n] && outA[n] > 20) { visited[n] = 1; queue[tail++] = n; }
+            }
+            if (y > 0) {
+              const n = idx - w;
+              if (!visited[n] && outA[n] > 20) { visited[n] = 1; queue[tail++] = n; }
+            }
+            if (y < h - 1) {
+              const n = idx + w;
+              if (!visited[n] && outA[n] > 20) { visited[n] = 1; queue[tail++] = n; }
+            }
+          }
+
+          if (!hasProtected && tail < maxSpeckArea) {
+            for (let k = 0; k < tail; k++) {
+              outA[queue[k]] = 0;
+            }
+          }
+        }
+        return outA;
+      }
+
+      function buildProcessedPixels() {
+        const w = state.w;
+        const h = state.h;
+        const total = w * h;
+        const out = new Uint8ClampedArray(state.origPixels);
+        const level = state.featherLevel;
+        const shrink = state.shrinkPx;
+
+        if (!state.despeckle && shrink === 0 && level === 0) {
+          for (let i = 0; i < total; i++) {
+            out[i * 4 + 3] = state.alphaMask[i];
+          }
+          return out;
+        }
+
+        let curA = new Uint8Array(state.alphaMask);
+
+        // 1. 小さな孤立ゴミ除去
+        if (state.despeckle) {
+          curA = removeSmallSpecks(curA, w, h);
+        }
+
+        // 2. フチを内側に削る（輪郭シュリンク：保護ピクセルは絶対に削らない）
+        for (let s = 0; s < shrink; s++) {
+          const nextA = new Uint8Array(curA);
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const idx = row + x;
+              const a = curA[idx];
+              if (a === 0 || state.protectMask[idx]) continue;
+              let minN = a;
+              if (x > 0 && curA[idx - 1] < minN) minN = curA[idx - 1];
+              if (x < w - 1 && curA[idx + 1] < minN) minN = curA[idx + 1];
+              if (y > 0 && curA[idx - w] < minN) minN = curA[idx - w];
+              if (y < h - 1 && curA[idx + w] < minN) minN = curA[idx + w];
+              nextA[idx] = minN;
+            }
+          }
+          curA = nextA;
+        }
+
+        if (level === 0) {
+          for (let i = 0; i < total; i++) {
+            out[i * 4 + 3] = curA[i];
+          }
+          return out;
+        }
+
+        // 3. アルファの境界平滑化（保護ピクセルは不透明を維持）
+        const passes = level;
+        for (let p = 0; p < passes; p++) {
+          const nextA = new Uint8Array(curA);
+          for (let y = 1; y < h - 1; y++) {
+            const row = y * w;
+            for (let x = 1; x < w - 1; x++) {
+              const idx = row + x;
+              const a = curA[idx];
+              if (a === 0) continue;
+              const aL = curA[idx - 1];
+              const aR = curA[idx + 1];
+              const aU = curA[idx - w];
+              const aD = curA[idx + w];
+              if (aL < 250 || aR < 250 || aU < 250 || aD < 250) {
+                const avg = (a * 2 + aL + aR + aU + aD) / 6;
+                const eroded = Math.max(0, Math.round(avg - (p === 0 ? 10 : 4)));
+                nextA[idx] = state.protectMask[idx] ? Math.max(eroded, a) : eroded;
+              }
+            }
+          }
+          curA = nextA;
+        }
+
+        // 4. カラーデフリンジ（境界ピクセルの色を内側の濃い不透明ピクセル色で馴染ませる）
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const idx = row + x;
+            const a = curA[idx];
+            const p4 = idx * 4;
+            out[p4 + 3] = a;
+            if (a > 0 && a < 245) {
+              let rSum = 0;
+              let gSum = 0;
+              let bSum = 0;
+              let cnt = 0;
+              const neighbors = [idx - 1, idx + 1, idx - w, idx + w, idx - w - 1, idx - w + 1, idx + w - 1, idx + w + 1];
+              for (let k = 0; k < neighbors.length; k++) {
+                const nIdx = neighbors[k];
+                if (curA[nIdx] >= 240) {
+                  const n4 = nIdx * 4;
+                  rSum += state.origPixels[n4];
+                  gSum += state.origPixels[n4 + 1];
+                  bSum += state.origPixels[n4 + 2];
+                  cnt++;
+                }
+              }
+              if (cnt > 0) {
+                const mix = level === 1 ? 0.45 : level === 2 ? 0.65 : 0.82;
+                out[p4] = Math.round(out[p4] * (1 - mix) + (rSum / cnt) * mix);
+                out[p4 + 1] = Math.round(out[p4 + 1] * (1 - mix) + (gSum / cnt) * mix);
+                out[p4 + 2] = Math.round(out[p4 + 2] * (1 - mix) + (bSum / cnt) * mix);
+              }
+            }
+          }
+        }
+        // 外周1pxのアルファ適用
+        for (let x = 0; x < w; x++) {
+          out[x * 4 + 3] = curA[x];
+          const bIdx = (h - 1) * w + x;
+          out[bIdx * 4 + 3] = curA[bIdx];
+        }
+        for (let y = 0; y < h; y++) {
+          const lIdx = y * w;
+          const rIdx = y * w + (w - 1);
+          out[lIdx * 4 + 3] = curA[lIdx];
+          out[rIdx * 4 + 3] = curA[rIdx];
+        }
+
+        return out;
+      }
+
+      // ===== キャンバス描画（保護マスク緑オーバーレイ込み） =====
+      function renderCanvas() {
+        if (!state.hasImage) return;
+        const w = state.w;
+        const h = state.h;
+        const pixels = buildProcessedPixels();
+
+        if (state.showProtect) {
+          const total = w * h;
+          for (let i = 0; i < total; i++) {
+            if (state.protectMask[i]) {
+              const p4 = i * 4;
+              // 緑の半透明オーバーレイを合成（透明部分でも保護領域が見えるように）
+              const a = pixels[p4 + 3] / 255;
+              const ovA = 0.46;
+              const outA = ovA + a * (1 - ovA);
+              if (outA > 0) {
+                pixels[p4] = Math.round((16 * ovA + pixels[p4] * a * (1 - ovA)) / outA);
+                pixels[p4 + 1] = Math.round((185 * ovA + pixels[p4 + 1] * a * (1 - ovA)) / outA);
+                pixels[p4 + 2] = Math.round((129 * ovA + pixels[p4 + 2] * a * (1 - ovA)) / outA);
+                pixels[p4 + 3] = Math.round(outA * 255);
+              }
+            }
+          }
+        }
+
+        const imgData = new ImageData(pixels, w, h);
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      function updateProtectStatus() {
+        if (!state.hasImage) return;
+        let cnt = 0;
+        const total = state.protectMask.length;
+        for (let i = 0; i < total; i++) {
+          if (state.protectMask[i]) cnt++;
+        }
+        if (cnt === 0) {
+          protectStatusText.textContent = '🛡️ 保護なし';
+        } else {
+          const pct = Math.max(0.1, (cnt / total) * 100).toFixed(1);
+          protectStatusText.textContent = '🛡️ 保護中（約 ' + pct + '%）';
+        }
+      }
+
+      // ===== 隣接透過（マジックワンド：非再帰BFS） =====
+      function runMagicWand(startX, startY) {
+        const w = state.w;
+        const h = state.h;
+        const startIdx = startY * w + startX;
+
+        if (state.protectMask[startIdx]) {
+          showToast('保護されている場所です（保護を解除すると消せます）');
+          return;
+        }
+        if (state.alphaMask[startIdx] === 0) {
+          showToast('すでに透明な場所です');
+          return;
+        }
+
+        pushUndo();
+
+        const p4 = startIdx * 4;
+        const tr = state.origPixels[p4];
+        const tg = state.origPixels[p4 + 1];
+        const tb = state.origPixels[p4 + 2];
+        const tol = state.tolerance;
+        const maxDistSq = tol * tol * 3;
+        const softDistSq = Math.pow(tol + 12, 2) * 3;
+
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0;
+        let tail = 0;
+
+        visited[startIdx] = 1;
+        queue[tail++] = startIdx;
+
+        let removedCount = 0;
+
+        while (head < tail) {
+          const idx = queue[head++];
+          if (state.protectMask[idx]) continue;
+
+          const c4 = idx * 4;
+          const dr = state.origPixels[c4] - tr;
+          const dg = state.origPixels[c4 + 1] - tg;
+          const db = state.origPixels[c4 + 2] - tb;
+          const distSq = dr * dr + dg * dg + db * db;
+
+          if (distSq <= maxDistSq) {
+            if (state.alphaMask[idx] > 0) {
+              state.alphaMask[idx] = 0;
+              removedCount++;
+            }
+            const x = idx % w;
+            const y = (idx - x) / w;
+
+            if (x > 0 && !visited[idx - 1]) { visited[idx - 1] = 1; queue[tail++] = idx - 1; }
+            if (x < w - 1 && !visited[idx + 1]) { visited[idx + 1] = 1; queue[tail++] = idx + 1; }
+            if (y > 0 && !visited[idx - w]) { visited[idx - w] = 1; queue[tail++] = idx - w; }
+            if (y < h - 1 && !visited[idx + w]) { visited[idx + w] = 1; queue[tail++] = idx + w; }
+          } else if (distSq <= softDistSq && state.alphaMask[idx] > 0) {
+            // 境界のジャギーを和らげる軽い半透明化
+            const ratio = (Math.sqrt(distSq / 3) - tol) / 12;
+            const nextAlpha = Math.min(state.alphaMask[idx], Math.round(state.alphaMask[idx] * Math.max(0, Math.min(1, ratio))));
+            state.alphaMask[idx] = nextAlpha;
+          }
+        }
+
+        renderCanvas();
+        updateExportPreviewInfo();
+        showToast('隣接する背景を透過しました（' + removedCount.toLocaleString() + ' px）');
+      }
+
+      // ===== 同色透過 =====
+      function runSameColorCut(startX, startY) {
+        const w = state.w;
+        const h = state.h;
+        const startIdx = startY * w + startX;
+
+        if (state.protectMask[startIdx]) {
+          showToast('保護されている場所です（保護を解除すると消せます）');
+          return;
+        }
+        if (state.alphaMask[startIdx] === 0) {
+          showToast('すでに透明な場所です');
+          return;
+        }
+
+        pushUndo();
+
+        const p4 = startIdx * 4;
+        const tr = state.origPixels[p4];
+        const tg = state.origPixels[p4 + 1];
+        const tb = state.origPixels[p4 + 2];
+        const tol = state.tolerance;
+        const maxDistSq = tol * tol * 3;
+
+        const total = w * h;
+        let removedCount = 0;
+
+        for (let i = 0; i < total; i++) {
+          if (state.protectMask[i] || state.alphaMask[i] === 0) continue;
+          const c4 = i * 4;
+          const dr = state.origPixels[c4] - tr;
+          const dg = state.origPixels[c4 + 1] - tg;
+          const db = state.origPixels[c4 + 2] - tb;
+          if (dr * dr + dg * dg + db * db <= maxDistSq) {
+            state.alphaMask[i] = 0;
+            removedCount++;
+          }
+        }
+
+        renderCanvas();
+        updateExportPreviewInfo();
+        showToast('同じ色をまとめて透過しました（' + removedCount.toLocaleString() + ' px）');
+      }
+
+      // ===== ブラシ描画（保護 / 保護解除 / 消しゴム / 復元） =====
+      function applyBrushStamp(cx, cy) {
+        const w = state.w;
+        const h = state.h;
+        const radius = Math.max(1, Math.round(state.brushSize / 2));
+        const rSq = radius * radius;
+        const minX = Math.max(0, cx - radius);
+        const maxX = Math.min(w - 1, cx + radius);
+        const minY = Math.max(0, cy - radius);
+        const maxY = Math.min(h - 1, cy + radius);
+        const tool = state.tool;
+
+        for (let y = minY; y <= maxY; y++) {
+          const dy = y - cy;
+          const dySq = dy * dy;
+          const row = y * w;
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx;
+            if (dx * dx + dySq > rSq) continue;
+            const idx = row + x;
+            if (tool === 'protectAdd') {
+              if (!state.protectMask[idx]) {
+                state.protectMask[idx] = 1;
+                state.strokeChanged = true;
+              }
+            } else if (tool === 'protectErase') {
+              if (state.protectMask[idx]) {
+                state.protectMask[idx] = 0;
+                state.strokeChanged = true;
+              }
+            } else if (tool === 'eraser') {
+              if (!state.protectMask[idx] && state.alphaMask[idx] !== 0) {
+                state.alphaMask[idx] = 0;
+                state.strokeChanged = true;
+              }
+            } else if (tool === 'restore') {
+              const origA = state.origPixels[idx * 4 + 3];
+              if (state.alphaMask[idx] !== origA) {
+                state.alphaMask[idx] = origA;
+                state.strokeChanged = true;
+              }
+            }
+          }
+        }
+      }
+
+      function applyBrushLine(x0, y0, x1, y1) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dist = Math.hypot(dx, dy);
+        const step = Math.max(1, Math.floor(state.brushSize / 4));
+        const steps = Math.max(1, Math.ceil(dist / step));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const px = Math.round(x0 + dx * t);
+          const py = Math.round(y0 + dy * t);
+          applyBrushStamp(px, py);
+        }
+      }
+
+      function getCanvasPoint(evt) {
+        const rect = editCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        const x = Math.floor(((evt.clientX - rect.left) / rect.width) * state.w);
+        const y = Math.floor(((evt.clientY - rect.top) / rect.height) * state.h);
+        return {
+          x: Math.max(0, Math.min(state.w - 1, x)),
+          y: Math.max(0, Math.min(state.h - 1, y))
+        };
+      }
+
+      // ===== Pointer Events（PC・スマホ両対応） =====
+      editCanvas.addEventListener('pointerdown', (evt) => {
+        if (!state.hasImage || state.isAiRunning) return;
+        if (evt.button !== 0 && evt.pointerType === 'mouse') return;
+        evt.preventDefault();
+
+        if (state.panMode) {
+          state.panning = true;
+          state.activePointerId = evt.pointerId;
+          state.panStartX = evt.clientX;
+          state.panStartY = evt.clientY;
+          state.panScrollL = canvasViewport.scrollLeft;
+          state.panScrollT = canvasViewport.scrollTop;
+          try { editCanvas.setPointerCapture(evt.pointerId); } catch (e) {}
+          return;
+        }
+
+        const pt = getCanvasPoint(evt);
+        if (!pt) return;
+
+        if (state.tool === 'wand') {
+          runMagicWand(pt.x, pt.y);
+          return;
+        }
+        if (state.tool === 'sameColor') {
+          runSameColorCut(pt.x, pt.y);
+          return;
+        }
+
+        // ブラシ系
+        state.drawing = true;
+        state.activePointerId = evt.pointerId;
+        state.strokeChanged = false;
+        state.lastPt = pt;
+        pushUndo();
+
+        try { editCanvas.setPointerCapture(evt.pointerId); } catch (e) {}
+
+        applyBrushStamp(pt.x, pt.y);
+        renderCanvas();
+      });
+
+      editCanvas.addEventListener('pointermove', (evt) => {
+        if (state.panning && evt.pointerId === state.activePointerId) {
+          evt.preventDefault();
+          canvasViewport.scrollLeft = state.panScrollL - (evt.clientX - state.panStartX);
+          canvasViewport.scrollTop = state.panScrollT - (evt.clientY - state.panStartY);
+          return;
+        }
+        if (!state.drawing || evt.pointerId !== state.activePointerId) return;
+        evt.preventDefault();
+        const pt = getCanvasPoint(evt);
+        if (!pt || !state.lastPt) return;
+        applyBrushLine(state.lastPt.x, state.lastPt.y, pt.x, pt.y);
+        state.lastPt = pt;
+        renderCanvas();
+      });
+
+      function endBrushStroke(evt) {
+        if (state.panning && evt.pointerId === state.activePointerId) {
+          state.panning = false;
+          state.activePointerId = null;
+          try { editCanvas.releasePointerCapture(evt.pointerId); } catch (e) {}
+          return;
+        }
+        if (!state.drawing || evt.pointerId !== state.activePointerId) return;
+        state.drawing = false;
+        state.activePointerId = null;
+        state.lastPt = null;
+        try { editCanvas.releasePointerCapture(evt.pointerId); } catch (e) {}
+
+        if (!state.strokeChanged && state.undoStack.length > 0) {
+          // 変化がなければ不要なUndo履歴を取り消す
+          state.undoStack.pop();
+        }
+        updateProtectStatus();
+        updateExportPreviewInfo();
+        syncControlsEnabled();
+      }
+
+      editCanvas.addEventListener('pointerup', endBrushStroke);
+      editCanvas.addEventListener('pointercancel', endBrushStroke);
+
+      // ===== AI自動切り抜き（@imgly/background-removal 動的import + フォールバック） =====
+      function setAiProgress(label, pct) {
+        aiProgressBox.classList.remove('hidden');
+        aiStatusLabel.textContent = label;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        aiPercentLabel.textContent = clamped + '%';
+        aiProgressBar.style.width = clamped + '%';
+      }
+
+      function buildOriginalBlob() {
+        return new Promise((resolve, reject) => {
+          const c = document.createElement('canvas');
+          c.width = state.w;
+          c.height = state.h;
+          const cctx = c.getContext('2d');
+          const imgData = new ImageData(new Uint8ClampedArray(state.origPixels), state.w, state.h);
+          cctx.putImageData(imgData, 0, 0);
+          c.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('元画像の変換に失敗しました'));
+          }, 'image/png');
+        });
+      }
+
+      function blobToImageData(blob, targetW, targetH) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const c = document.createElement('canvas');
+            c.width = targetW;
+            c.height = targetH;
+            const cctx = c.getContext('2d', { willReadFrequently: true });
+            cctx.drawImage(img, 0, 0, targetW, targetH);
+            resolve(cctx.getImageData(0, 0, targetW, targetH));
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('AI結果の読み込みに失敗しました'));
+          };
+          img.src = url;
+        });
+      }
+
+      async function runAiRemoval() {
+        if (!state.hasImage || state.isAiRunning) return;
+        state.isAiRunning = true;
+        aiErrorBox.classList.add('hidden');
+        syncControlsEnabled();
+
+        try {
+          setAiProgress('AIエンジンを読み込み中…', 5);
+          if (!state.aiModule) {
+            state.aiModule = await import('https://esm.sh/@imgly/background-removal@1.5.5');
+          }
+          const removeBackground = state.aiModule.removeBackground;
+          if (typeof removeBackground !== 'function') {
+            throw new Error('AI関数が見つかりませんでした');
+          }
+
+          setAiProgress('画像を準備中…', 12);
+          const inputBlob = await buildOriginalBlob();
+
+          let lastPct = 12;
+          const resultBlob = await removeBackground(inputBlob, {
+            model: state.aiModel === 'isnet_fp16' ? 'isnet_fp16' : 'isnet_quint8',
+            device: 'cpu',
+            output: { format: 'image/png' },
+            progress: (key, current, total) => {
+              if (total > 0) {
+                const rawPct = Math.round((current / total) * 100);
+                const mapped = key && String(key).includes('fetch')
+                  ? 15 + Math.round(rawPct * 0.65)
+                  : 80 + Math.round(rawPct * 0.18);
+                if (mapped >= lastPct) {
+                  lastPct = mapped;
+                  const label = key && String(key).includes('fetch')
+                    ? 'AIモデルをダウンロード中…'
+                    : '人物・キャラを解析中…';
+                  setAiProgress(label, mapped);
+                }
+              }
+            }
+          });
+
+          setAiProgress('結果を適用中…', 98);
+          const resData = await blobToImageData(resultBlob, state.w, state.h);
+
+          pushUndo();
+          const total = state.w * state.h;
+          for (let i = 0; i < total; i++) {
+            if (state.protectMask[i]) {
+              // 保護マスクがある場所は絶対に消さない
+              state.alphaMask[i] = state.origPixels[i * 4 + 3];
+            } else {
+              state.alphaMask[i] = resData.data[i * 4 + 3];
+            }
+          }
+
+          renderCanvas();
+          updateExportPreviewInfo();
+          setAiProgress('完了しました！', 100);
+          showToast('🤖 AI自動切り抜きが完了しました！');
+          setTimeout(() => {
+            aiProgressBox.classList.add('hidden');
+          }, 1400);
+        } catch (err) {
+          aiProgressBox.classList.add('hidden');
+          aiErrorBox.textContent = 'AIモデルの読み込みに失敗しました（オフラインや通信制限の可能性があります）。下の「🪄 隣接透過」や「🎯 同色透過」の色ベースモードでそのまま切り抜きを続けられます。';
+          aiErrorBox.classList.remove('hidden');
+          selectTool('wand');
+          showToast('AI読み込み失敗：色ベースモードで続行できます', true);
+        } finally {
+          state.isAiRunning = false;
+          syncControlsEnabled();
+        }
+      }
+
+      // ===== ツール切り替え =====
+      function selectTool(toolName) {
+        state.tool = toolName;
+        state.panMode = false;
+        btnPanMode.classList.remove('active');
+        editCanvas.classList.remove('pan-cursor');
+        toolBtns.forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tool') === toolName);
+        });
+        const isColorTool = toolName === 'wand' || toolName === 'sameColor';
+        toleranceCtrl.classList.toggle('hidden', !isColorTool);
+        brushCtrl.classList.toggle('hidden', isColorTool);
+        toolHint.textContent = TOOL_HINTS[toolName] || '';
+      }
+
+      // ===== 余白自動トリミングのバウンディングボックス算出 =====
+      function computeTrimBounds(pixels, w, h) {
+        let minX = w;
+        let minY = h;
+        let maxX = -1;
+        let maxY = -1;
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          for (let x = 0; x < w; x++) {
+            if (pixels[(row + x) * 4 + 3] > 8) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < minX || maxY < minY) {
+          return { x: 0, y: 0, w: w, h: h, empty: true };
+        }
+        const pad = Math.min(8, Math.round(Math.max(maxX - minX + 1, maxY - minY + 1) * 0.02));
+        const rx = Math.max(0, minX - pad);
+        const ry = Math.max(0, minY - pad);
+        const rw = Math.min(w - rx, (maxX - minX + 1) + pad * 2);
+        const rh = Math.min(h - ry, (maxY - minY + 1) + pad * 2);
+        return { x: rx, y: ry, w: rw, h: rh, empty: false };
+      }
+
+      function getTargetOutputDimensions(cropW, cropH) {
+        if (state.sizePreset === 'sq512') return { w: 512, h: 512, square: true };
+        if (state.sizePreset === 'sq1024') return { w: 1024, h: 1024, square: true };
+        if (state.sizePreset === 'sq256') return { w: 256, h: 256, square: true };
+        return { w: cropW, h: cropH, square: false };
+      }
+
+      function updateExportPreviewInfo() {
+        if (!state.hasImage) {
+          exportSizeText.textContent = '-';
+          return;
+        }
+        let cw = state.w;
+        let ch = state.h;
+        if (state.autoTrim) {
+          const pixels = buildProcessedPixels();
+          const b = computeTrimBounds(pixels, state.w, state.h);
+          cw = b.w;
+          ch = b.h;
+        }
+        const dims = getTargetOutputDimensions(cw, ch);
+        exportSizeText.textContent = dims.w + ' × ' + dims.h + ' px' + (state.autoTrim ? '（余白カット済）' : '');
+      }
+
+      // ===== 書き出し用キャンバス生成 =====
+      function buildExportCanvas() {
+        const pixels = buildProcessedPixels();
+        const fullCanvas = document.createElement('canvas');
+        fullCanvas.width = state.w;
+        fullCanvas.height = state.h;
+        const fctx = fullCanvas.getContext('2d');
+        fctx.putImageData(new ImageData(pixels, state.w, state.h), 0, 0);
+
+        let sx = 0;
+        let sy = 0;
+        let sw = state.w;
+        let sh = state.h;
+        if (state.autoTrim) {
+          const b = computeTrimBounds(pixels, state.w, state.h);
+          if (!b.empty) {
+            sx = b.x;
+            sy = b.y;
+            sw = b.w;
+            sh = b.h;
+          }
+        }
+
+        const dims = getTargetOutputDimensions(sw, sh);
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = dims.w;
+        outCanvas.height = dims.h;
+        const octx = outCanvas.getContext('2d');
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = 'high';
+
+        if (dims.square) {
+          const pad = Math.round(dims.w * 0.04);
+          const avail = dims.w - pad * 2;
+          const scale = Math.min(avail / sw, avail / sh);
+          const dw = Math.max(1, Math.round(sw * scale));
+          const dh = Math.max(1, Math.round(sh * scale));
+          const dx = Math.round((dims.w - dw) / 2);
+          const dy = Math.round((dims.h - dh) / 2);
+          octx.drawImage(fullCanvas, sx, sy, sw, sh, dx, dy, dw, dh);
+        } else {
+          octx.drawImage(fullCanvas, sx, sy, sw, sh, 0, 0, dims.w, dims.h);
+        }
+
+        return outCanvas;
+      }
+
+      function downloadPng() {
+        if (!state.hasImage || state.isAiRunning) return;
+        const outCanvas = buildExportCanvas();
+        outCanvas.toBlob((blob) => {
+          if (!blob) {
+            showToast('PNGの作成に失敗しました', true);
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = state.fileName + '_cut.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('透過PNGを保存しました！');
+        }, 'image/png');
+      }
+
+      async function copyPngToClipboard() {
+        if (!state.hasImage || state.isAiRunning) return;
+        if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
+          showToast('このブラウザでは画像コピー非対応です。「透過PNGを保存」を使ってください', true);
+          return;
+        }
+        const outCanvas = buildExportCanvas();
+        outCanvas.toBlob(async (blob) => {
+          if (!blob) {
+            showToast('画像の作成に失敗しました', true);
+            return;
+          }
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            showToast('📋 透過画像をクリップボードにコピーしました！');
+          } catch (err) {
+            showToast('コピーに失敗しました。「透過PNGを保存」をお試しください', true);
+          }
+        }, 'image/png');
+      }
+
+      // ===== イベント登録 =====
+      btnStartCut.addEventListener('click', openAppScreen);
+      btnOpenGuideTitle.addEventListener('click', openGuideModal);
+      btnOpenGuideApp.addEventListener('click', openGuideModal);
+      btnCloseGuide.addEventListener('click', closeGuideModal);
+      guideModal.addEventListener('click', (e) => {
+        if (e.target === guideModal) closeGuideModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !guideModal.classList.contains('hidden')) {
+          closeGuideModal();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !appScreen.classList.contains('hidden')) {
+          if (state.hasImage && !state.isAiRunning) {
+            e.preventDefault();
+            performUndo();
+          }
+        }
+      });
+
+      btnBrandHome.addEventListener('click', openTitleScreen);
+      btnBackTitle.addEventListener('click', openTitleScreen);
+
+      btnPickFile.addEventListener('click', () => fileInput.click());
+      btnChangeImage.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) loadImageFromFile(f);
+        fileInput.value = '';
+      });
+
+      // ドラッグ＆ドロップ
+      ['dragenter', 'dragover'].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('drag');
+        });
+      });
+      ['dragleave', 'drop'].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('drag');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) loadImageFromFile(f);
+      });
+
+      // Ctrl+V 貼り付け
+      window.addEventListener('paste', (e) => {
+        if (appScreen.classList.contains('hidden')) return;
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type && items[i].type.startsWith('image/')) {
+            const f = items[i].getAsFile();
+            if (f) {
+              loadImageFromFile(f);
+              break;
+            }
+          }
+        }
+      });
+
+      btnUndo.addEventListener('click', performUndo);
+      btnReset.addEventListener('click', performReset);
+      btnAiCut.addEventListener('click', runAiRemoval);
+
+      toolBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          selectTool(btn.getAttribute('data-tool'));
+        });
+      });
+
+      zoomBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.zoom = Number(btn.getAttribute('data-zoom')) || 1;
+          updateZoomButtons();
+          updateCanvasDisplaySize();
+        });
+      });
+
+      btnPanMode.addEventListener('click', () => {
+        state.panMode = !state.panMode;
+        btnPanMode.classList.toggle('active', state.panMode);
+        editCanvas.classList.toggle('pan-cursor', state.panMode);
+        if (state.panMode) {
+          toolHint.textContent = '✋ 画面移動モード中：ドラッグでズームした画像を動かせます。もう一度押すかツールを選ぶと編集に戻ります。';
+        } else {
+          toolHint.textContent = TOOL_HINTS[state.tool] || '';
+        }
+      });
+
+      bgBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.bgMode = btn.getAttribute('data-bg') || 'checker';
+          bgBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          canvasViewport.classList.remove('bg-checker', 'bg-black', 'bg-green', 'bg-white');
+          canvasViewport.classList.add('bg-' + state.bgMode);
+        });
+      });
+
+      toleranceRange.addEventListener('input', () => {
+        state.tolerance = Number(toleranceRange.value);
+        toleranceVal.textContent = String(state.tolerance);
+      });
+
+      brushSizeRange.addEventListener('input', () => {
+        state.brushSize = Number(brushSizeRange.value);
+        brushSizeVal.textContent = state.brushSize + ' px';
+      });
+
+      btnToggleProtectView.addEventListener('click', () => {
+        state.showProtect = !state.showProtect;
+        btnToggleProtectView.classList.toggle('on', state.showProtect);
+        btnToggleProtectView.textContent = state.showProtect ? '👁️ 保護表示 ON' : '👁️ 保護表示 OFF';
+        renderCanvas();
+      });
+
+      btnClearProtect.addEventListener('click', () => {
+        if (!state.hasImage || state.isAiRunning) return;
+        pushUndo();
+        state.protectMask.fill(0);
+        renderCanvas();
+        updateProtectStatus();
+        showToast('保護塗りをすべて消去しました');
+      });
+
+      aiModelSelect.addEventListener('change', () => {
+        state.aiModel = aiModelSelect.value === 'isnet_fp16' ? 'isnet_fp16' : 'isnet_quint8';
+      });
+
+      shrinkRange.addEventListener('input', () => {
+        state.shrinkPx = Number(shrinkRange.value);
+        shrinkVal.textContent = state.shrinkPx === 0 ? 'オフ' : state.shrinkPx + ' px';
+        renderCanvas();
+        updateExportPreviewInfo();
+      });
+
+      featherRange.addEventListener('input', () => {
+        state.featherLevel = Number(featherRange.value);
+        featherVal.textContent = FEATHER_LABELS[state.featherLevel] || 'オフ';
+        renderCanvas();
+      });
+
+      chkDespeckle.addEventListener('change', () => {
+        state.despeckle = chkDespeckle.checked;
+        renderCanvas();
+        updateExportPreviewInfo();
+        showToast(state.despeckle ? '小さな消し残りの自動除去をONにしました' : '小さな消し残りの自動除去をOFFにしました');
+      });
+
+      chkAutoTrim.addEventListener('change', () => {
+        state.autoTrim = chkAutoTrim.checked;
+        updateExportPreviewInfo();
+      });
+
+      sizePreset.addEventListener('change', () => {
+        state.sizePreset = sizePreset.value;
+        updateExportPreviewInfo();
+      });
+
+      btnDownload.addEventListener('click', downloadPng);
+      btnCopyImg.addEventListener('click', copyPngToClipboard);
+
+      window.addEventListener('resize', () => {
+        if (state.hasImage && !appScreen.classList.contains('hidden')) {
+          computeBaseDisplaySize();
+          updateCanvasDisplaySize();
+        }
+      });
+
+      // 初期化
+      checkUrlParams();
+      selectTool('wand');
+      syncControlsEnabled();
+    })();
+  </script>
+</body>
+</html>
