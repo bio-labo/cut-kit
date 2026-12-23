@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://esm.sh https://staticimgly.com blob: data:; worker-src blob:; font-src 'self' data:; form-action 'none'; base-uri 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://esm.sh blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://esm.sh https://staticimgly.com blob: data:; worker-src 'self' blob: https://esm.sh; font-src 'self' data:; form-action 'none'; base-uri 'none';" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#0d9488" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -109,6 +109,15 @@
       align-items: flex-start;
       gap: 10px;
     }
+    .mob-bar { display: none; }
+    @media (max-width: 900px) {
+      .mob-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 300; display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(255,255,255,0.96); border-top: 2px solid #99f6e4; box-shadow: 0 -6px 20px rgba(15,23,42,0.12); }
+      .mob-bar .btn { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 6px 4px; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mob-bar .mob-main { flex: 1.5 1 0; }
+      body.has-mob { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+      body.has-mob .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+    }
+    .mob-bar.hidden { display: none !important; }
     .slow-banner-ico {
       font-size: 1.5rem;
       line-height: 1.1;
@@ -1015,6 +1024,7 @@
       <div class="slow-banner-body">
         <div class="slow-banner-title">アイラから開きました！</div>
         <div class="slow-banner-desc">キャラメイク用におすすめの設定（✂️ 余白自動トリミング ON ／ 📐 正方形 512×512）を自動で用意しています。「すぐ切り抜く」から始めてね！切りぬいたら「🏝️ この画像でアイラにもどる」で、ゲームにもどれます。</div>
+        <button id="btnBackAira3" class="btn btn-ghost btn-sm hidden" type="button" style="margin-top:8px;">🏝️ 切りぬかずにアイラへもどる</button>
       </div>
     </div>
 
@@ -1324,6 +1334,14 @@
     </main>
   </div>
 
+  <!-- ===== スマホ用：下に固定のボタン列（画像がある時だけ） ===== -->
+  <div id="mobBar" class="mob-bar hidden" role="toolbar" aria-label="よく使うボタン">
+    <button id="mobAi" class="btn btn-indigo mob-main" type="button">✨ AIで背景を消す</button>
+    <button id="mobUndo" class="btn btn-ghost" type="button">↩️ 戻す</button>
+    <button id="mobBack" class="btn btn-emerald hidden" type="button">🏝️ アイラへ</button>
+    <button id="mobSave" class="btn btn-emerald" type="button">💾 保存</button>
+  </div>
+
   <!-- ===== 使い方・コツモーダル ===== -->
   <div id="guideModal" class="modal-back hidden" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
     <div class="modal">
@@ -1433,6 +1451,13 @@
       const btnCopyImg = $('btnCopyImg');
       const btnBackAira = $('btnBackAira');
       const btnBackAira2 = $('btnBackAira2');
+      const btnBackAira3 = $('btnBackAira3');
+      const mobBar = $('mobBar');
+      const mobAi = $('mobAi');
+      const mobUndo = $('mobUndo');
+      const mobBack = $('mobBack');
+      const mobSave = $('mobSave');
+      const AI_MAX_SIDE = 1024;   /* AIにわたす画像の長い辺（スマホのメモリ対策。結果は元の大きさにもどして使う） */
 
       const imgInfoText = $('imgInfoText');
       const protectStatusText = $('protectStatusText');
@@ -1466,6 +1491,8 @@
         isAiRunning: false,
         aiModule: null,
         isFromSlowLogica: false,
+        aiWorker: null,
+        aiSeq: 0,
         backPath: '',
         drawing: false,
         panMode: false,
@@ -1513,6 +1540,9 @@
             state.backPath = back;
             btnBackAira.classList.remove('hidden');
             btnBackAira2.classList.remove('hidden');
+            btnBackAira3.classList.remove('hidden');
+            mobBack.classList.remove('hidden');
+            mobSave.classList.add('hidden');
           }
         }
         } catch (e) {
@@ -1528,12 +1558,14 @@
         if (state.hasImage) {
           updateCanvasDisplaySize();
         }
+        syncControlsEnabled();
       }
 
       function openTitleScreen() {
         appScreen.classList.add('hidden');
         titleScreen.classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'auto' });
+        syncControlsEnabled();
       }
 
       function openGuideModal() {
@@ -1573,6 +1605,16 @@
         btnBackAira.textContent = state.hasImage ? '🏝️ この画像でアイラにもどる' : '🏝️ アイラにもどる';
         btnBackAira2.disabled = btnBackAira.disabled;
         btnBackAira2.textContent = btnBackAira.textContent;
+        btnBackAira3.disabled = btnBackAira.disabled;
+        /* スマホの下のボタン列 */
+        const barOn = state.hasImage && !appScreen.classList.contains('hidden');
+        mobBar.classList.toggle('hidden', !barOn);
+        document.body.classList.toggle('has-mob', barOn);
+        mobAi.disabled = !ready;
+        if (!state.isAiRunning) mobAi.textContent = '✨ AIで背景を消す';
+        mobUndo.disabled = !ready || state.undoStack.length === 0;
+        mobSave.disabled = !ready;
+        mobBack.disabled = state.isAiRunning;
       }
 
       // ===== Undo 管理 =====
@@ -2243,16 +2285,27 @@
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
         aiPercentLabel.textContent = clamped + '%';
         aiProgressBar.style.width = clamped + '%';
+        mobAi.textContent = '⏳ ' + clamped + '%';
       }
 
-      function buildOriginalBlob() {
+      function buildOriginalBlob(maxSide) {
         return new Promise((resolve, reject) => {
-          const c = document.createElement('canvas');
+          let c = document.createElement('canvas');
           c.width = state.w;
           c.height = state.h;
           const cctx = c.getContext('2d');
           const imgData = new ImageData(new Uint8ClampedArray(state.origPixels), state.w, state.h);
           cctx.putImageData(imgData, 0, 0);
+          const k = maxSide ? Math.min(1, maxSide / Math.max(state.w, state.h)) : 1;
+          if (k < 1) {
+            const s = document.createElement('canvas');
+            s.width = Math.max(1, Math.round(state.w * k));
+            s.height = Math.max(1, Math.round(state.h * k));
+            const sctx = s.getContext('2d');
+            sctx.imageSmoothingQuality = 'high';
+            sctx.drawImage(c, 0, 0, s.width, s.height);
+            c = s;
+          }
           c.toBlob((blob) => {
             if (blob) resolve(blob);
             else reject(new Error('元画像の変換に失敗しました'));
@@ -2281,6 +2334,36 @@
         });
       }
 
+      /* AIの裏方に画像をわたして、背景を消した PNG を受けとる */
+      function aiRun(blob, model, onProgress) {
+        return new Promise((resolve, reject) => {
+          let w = state.aiWorker;
+          if (!w) {
+            try { w = new Worker('ai-worker.js', { type: 'module' }); } catch (e) { reject(e); return; }
+            state.aiWorker = w;
+          }
+          const id = ++state.aiSeq;
+          const stop = () => { w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr); };
+          const onMsg = (e) => {
+            const d = e.data || {};
+            if (d.id !== id) return;
+            if (d.type === 'progress') { onProgress(d.key, d.current, d.total); return; }
+            stop();
+            if (d.type === 'done' && d.blob instanceof Blob) resolve(d.blob);
+            else reject(new Error(d.message || 'AIの結果を受けとれませんでした'));
+          };
+          const onErr = (ev) => {
+            stop();
+            try { w.terminate(); } catch (e) { /* 無視 */ }
+            state.aiWorker = null;
+            reject(new Error('AIの裏方を動かせませんでした' + (ev && ev.message ? '：' + ev.message : '')));
+          };
+          w.addEventListener('message', onMsg);
+          w.addEventListener('error', onErr);
+          w.postMessage({ id, blob, model });
+        });
+      }
+
       async function runAiRemoval() {
         if (!state.hasImage || state.isAiRunning) return;
         state.isAiRunning = true;
@@ -2289,23 +2372,11 @@
 
         try {
           setAiProgress('AIエンジンを読み込み中…', 5);
-          if (!state.aiModule) {
-            state.aiModule = await import('https://esm.sh/@imgly/background-removal@1.5.5');
-          }
-          const removeBackground = state.aiModule.removeBackground;
-          if (typeof removeBackground !== 'function') {
-            throw new Error('AI関数が見つかりませんでした');
-          }
-
           setAiProgress('画像を準備中…', 12);
-          const inputBlob = await buildOriginalBlob();
+          const inputBlob = await buildOriginalBlob(AI_MAX_SIDE);
 
           let lastPct = 12;
-          const resultBlob = await removeBackground(inputBlob, {
-            model: state.aiModel === 'isnet_fp16' ? 'isnet_fp16' : 'isnet_quint8',
-            device: 'cpu',
-            output: { format: 'image/png' },
-            progress: (key, current, total) => {
+          const resultBlob = await aiRun(inputBlob, state.aiModel === 'isnet_fp16' ? 'isnet_fp16' : 'isnet_quint8', (key, current, total) => {
               if (total > 0) {
                 const rawPct = Math.round((current / total) * 100);
                 const mapped = key && String(key).includes('fetch')
@@ -2319,7 +2390,6 @@
                   setAiProgress(label, mapped);
                 }
               }
-            }
           });
 
           setAiProgress('結果を適用中…', 98);
@@ -2345,7 +2415,13 @@
           }, 1400);
         } catch (err) {
           aiProgressBox.classList.add('hidden');
-          aiErrorBox.textContent = 'AIモデルの読み込みに失敗しました（オフラインや通信制限の可能性があります）。下の「🪄 隣接透過」や「🎯 同色透過」の色ベースモードでそのまま切り抜きを続けられます。';
+          if (window.console) console.warn('AI切り抜きの失敗:', err);
+          const why = navigator.onLine === false
+            ? 'インターネットにつながっていないため、AIを読み込めませんでした。'
+            : state.aiModel === 'isnet_fp16'
+              ? '「高精度」は重いので、端末によっては動きません。AI精度モードを「標準・軽量」にして、もう一度ためしてね。'
+              : 'AIを動かせませんでした（通信が不安定か、端末のメモリが足りない可能性があります）。少し待ってから、もう一度ためしてね。';
+          aiErrorBox.textContent = why + '下の「🪄 隣接透過」や「🎯 同色透過」でも切り抜きを続けられます。';
           aiErrorBox.classList.remove('hidden');
           selectTool('wand');
           showToast('AI読み込み失敗：色ベースモードで続行できます', true);
@@ -2691,6 +2767,11 @@
       btnCopyImg.addEventListener('click', copyPngToClipboard);
       btnBackAira.addEventListener('click', backToAira);
       btnBackAira2.addEventListener('click', backToAira);
+      btnBackAira3.addEventListener('click', backToAira);
+      mobBack.addEventListener('click', backToAira);
+      mobAi.addEventListener('click', runAiRemoval);
+      mobUndo.addEventListener('click', performUndo);
+      mobSave.addEventListener('click', downloadPng);
 
       window.addEventListener('resize', () => {
         if (state.hasImage && !appScreen.classList.contains('hidden')) {
