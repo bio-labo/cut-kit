@@ -1013,8 +1013,8 @@
     <div id="slowBannerTitle" class="slow-banner hidden" role="status">
       <div class="slow-banner-ico" aria-hidden="true">🏝️</div>
       <div class="slow-banner-body">
-        <div class="slow-banner-title">スロー・ロジカから開きました！</div>
-        <div class="slow-banner-desc">キャラメイク用におすすめの設定（✂️ 余白自動トリミング ON ／ 📐 正方形 512×512）を自動で用意しています。「すぐ切り抜く」から始めてね！</div>
+        <div class="slow-banner-title">アイラから開きました！</div>
+        <div class="slow-banner-desc">キャラメイク用におすすめの設定（✂️ 余白自動トリミング ON ／ 📐 正方形 512×512）を自動で用意しています。「すぐ切り抜く」から始めてね！切りぬいたら「🏝️ この画像でアイラにもどる」で、ゲームにもどれます。</div>
       </div>
     </div>
 
@@ -1082,8 +1082,9 @@
       <div id="slowBannerApp" class="slow-banner hidden" role="status">
         <div class="slow-banner-ico" aria-hidden="true">🏝️</div>
         <div class="slow-banner-body">
-          <div class="slow-banner-title">スロー・ロジカ用ガイド（キャラ画像向け設定ON）</div>
-          <div class="slow-banner-desc">「✂️ 余白自動トリミング ON」「📐 正方形 512×512」を自動で設定しています。切り抜きが終わったら「💾 透過PNGを保存」して、スロー・ロジカのキャラメイク画面で読み込んでね！</div>
+          <div class="slow-banner-title">アイラ用ガイド（キャラ画像向け設定ON）</div>
+          <div class="slow-banner-desc">「✂️ 余白自動トリミング ON」「📐 正方形 512×512」を自動で設定しています。切り抜きが終わったら「🏝️ この画像でアイラにもどる」を押してね。切りぬいた画像が、キャラをつくる画面に入ります。</div>
+            <button id="btnBackAira2" class="btn btn-emerald btn-sm hidden" type="button" style="margin-top:8px;">🏝️ アイラにもどる</button>
         </div>
       </div>
 
@@ -1316,6 +1317,7 @@
               <button id="btnDownload" class="btn btn-emerald" type="button" disabled>💾 透過PNGを保存</button>
               <button id="btnCopyImg" class="btn btn-sky" type="button" disabled>📋 画像をコピー</button>
             </div>
+            <button id="btnBackAira" class="btn btn-emerald hidden" type="button" style="width:100%;margin-top:10px;">🏝️ アイラにもどる</button>
           </section>
         </div>
       </div>
@@ -1429,6 +1431,8 @@
       const exportSizeText = $('exportSizeText');
       const btnDownload = $('btnDownload');
       const btnCopyImg = $('btnCopyImg');
+      const btnBackAira = $('btnBackAira');
+      const btnBackAira2 = $('btnBackAira2');
 
       const imgInfoText = $('imgInfoText');
       const protectStatusText = $('protectStatusText');
@@ -1462,6 +1466,7 @@
         isAiRunning: false,
         aiModule: null,
         isFromSlowLogica: false,
+        backPath: '',
         drawing: false,
         panMode: false,
         panning: false,
@@ -1494,7 +1499,7 @@
         try {
           const params = new URLSearchParams(window.location.search);
           const from = (params.get('from') || '').toLowerCase();
-          if (from === 'slow-logica' || from === 'slowlogica') {
+          if (from === 'slow-logica' || from === 'slowlogica' || from === 'aira') {
             state.isFromSlowLogica = true;
             state.autoTrim = true;
             state.sizePreset = 'sq512';
@@ -1502,7 +1507,14 @@
             sizePreset.value = 'sq512';
             slowBannerTitle.classList.remove('hidden');
             slowBannerApp.classList.remove('hidden');
+            /* もどり先は、同じサイトの中のページだけ（ほかのサイトへは飛ばない） */
+          const back = params.get('back') || '';
+          if (/^\/(?!\/)[A-Za-z0-9._~\-\/%]{0,200}$/.test(back) && !/%2f|%5c|\.\./i.test(back)) {
+            state.backPath = back;
+            btnBackAira.classList.remove('hidden');
+            btnBackAira2.classList.remove('hidden');
           }
+        }
         } catch (e) {
           // 無視
         }
@@ -1557,6 +1569,10 @@
         sizePreset.disabled = !ready;
         btnDownload.disabled = !ready;
         btnCopyImg.disabled = !ready;
+        btnBackAira.disabled = state.isAiRunning;
+        btnBackAira.textContent = state.hasImage ? '🏝️ この画像でアイラにもどる' : '🏝️ アイラにもどる';
+        btnBackAira2.disabled = btnBackAira.disabled;
+        btnBackAira2.textContent = btnBackAira.textContent;
       }
 
       // ===== Undo 管理 =====
@@ -2494,6 +2510,19 @@
         }, 'image/png');
       }
 
+      /* アイラにもどる：画像があれば、透過PNGをあずけてからもどる（一度使うと、ゲームの方で消す） */
+      function backToAira() {
+        if (!state.backPath || state.isAiRunning) return;
+        const go = () => { const u = new URL(state.backPath, location.origin); u.searchParams.set('cutback', '1'); location.href = u.href; };
+        if (!state.hasImage) { go(); return; }
+        const outCanvas = buildExportCanvas();
+        let data = '';
+        try { data = outCanvas.toDataURL('image/png'); } catch (e) { data = ''; }
+        if (!/^data:image\/png;base64,/.test(data) || data.length > 4500000) { showToast('画像が大きすぎて、そのままわたせませんでした。「透過PNGを保存」して、ゲームで読みこんでね', true); return; }
+        try { localStorage.setItem('aira.cutkit.v1', JSON.stringify({ t: Date.now(), img: data })); } catch (e) { showToast('この端末では画像をわたせませんでした。「透過PNGを保存」して、ゲームで読みこんでね', true); return; }
+        go();
+      }
+
       // ===== イベント登録 =====
       btnStartCut.addEventListener('click', openAppScreen);
       btnOpenGuideTitle.addEventListener('click', openGuideModal);
@@ -2660,6 +2689,8 @@
 
       btnDownload.addEventListener('click', downloadPng);
       btnCopyImg.addEventListener('click', copyPngToClipboard);
+      btnBackAira.addEventListener('click', backToAira);
+      btnBackAira2.addEventListener('click', backToAira);
 
       window.addEventListener('resize', () => {
         if (state.hasImage && !appScreen.classList.contains('hidden')) {
